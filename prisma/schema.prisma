@@ -1,0 +1,661 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MediaAssetStatus {
+  STAGED
+  ACTIVE
+  DELETE_PENDING
+}
+
+enum DatabasePropertyType {
+  TITLE
+  TEXT
+  NUMBER
+  DATE
+  CHECKBOX
+  SELECT
+  MULTI_SELECT
+  STATUS
+  URL
+  EMAIL
+  PERSON
+  FILE
+  RELATION
+  ROLLUP
+  FORMULA
+  CREATED_TIME
+  LAST_EDITED_TIME
+}
+
+enum DatabaseViewType {
+  TABLE
+  BOARD
+  CALENDAR
+  GALLERY
+  LIST
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum PagePermissionLevel {
+  READ
+  EDIT
+}
+
+enum PageContentMode {
+  JSON_CAS
+  YJS
+}
+
+enum PageVersionKind {
+  INITIAL
+  AUTOMATIC
+  MANUAL
+  PRE_RESTORE
+  RESTORE
+}
+
+enum CommentNotificationKind {
+  MENTION
+  REPLY
+  MENTION_AND_REPLY
+}
+
+model Workspace {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  ownerUserId String? @map("owner_user_id") @db.Uuid
+  settings  Json     @default("{}") @map("settings_json")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner User? @relation("WorkspaceOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  memberships WorkspaceMembership[] @relation("WorkspaceMemberships")
+  invitations WorkspaceInvitation[]
+  pages Page[]
+  pageCommentThreads PageCommentThread[]
+  pageComments PageComment[]
+  pageVersions PageVersion[]
+  media MediaAsset[]
+  databases Database[]
+  databaseRecords DatabaseRecord[]
+  databaseProperties DatabaseProperty[]
+  databasePropertyValues DatabasePropertyValue[]
+  databaseRelations DatabaseRelation[]
+  databaseRelationLinks DatabaseRelationLink[]
+  databaseViews DatabaseView[]
+  databaseEmbeds PageDatabaseReference[]
+
+  @@index([ownerUserId])
+  @@map("workspaces")
+}
+
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?
+  accountStatus String   @default("ACTIVE") @map("account_status") @db.VarChar(16)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  accounts Account[]
+  sessions Session[]
+  ownedWorkspaces Workspace[] @relation("WorkspaceOwner")
+  memberships WorkspaceMembership[]
+  sentWorkspaceInvitations WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
+  createdMedia MediaAsset[] @relation("MediaAssetCreator")
+  collaborationUpdates CollaborationUpdate[]
+  pageComments PageComment[] @relation("PageCommentAuthor")
+  resolvedPageCommentThreads PageCommentThread[] @relation("PageCommentResolver")
+  sentCommentNotifications CommentNotification[] @relation("CommentNotificationActor")
+  pageVersions PageVersion[]
+
+  @@map("auth_users")
+}
+
+model WorkspaceMembership {
+  id          String        @id @default(uuid()) @db.Uuid
+  workspaceId String        @map("workspace_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  role        WorkspaceRole @default(EDITOR)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace     Workspace @relation("WorkspaceMemberships", fields: [workspaceId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pageGrants    PageGrant[]
+  commentMentions CommentMention[]
+  commentNotifications CommentNotification[]
+
+  @@unique([workspaceId, userId])
+  @@index([userId, createdAt])
+  @@map("workspace_memberships")
+}
+
+model WorkspaceInvitation {
+  id             String        @id @default(uuid()) @db.Uuid
+  workspaceId    String        @map("workspace_id") @db.Uuid
+  email          String        @db.VarChar(320)
+  role           WorkspaceRole @default(EDITOR)
+  tokenHash      String        @unique @map("token_hash") @db.VarChar(64)
+  expiresAt      DateTime      @map("expires_at") @db.Timestamptz(3)
+  invitedByUserId String?      @map("invited_by_user_id") @db.Uuid
+  acceptedAt     DateTime?     @map("accepted_at") @db.Timestamptz(3)
+  revokedAt      DateTime?     @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User?      @relation("WorkspaceInvitationInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, expiresAt])
+  @@map("workspace_invitations")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address") @db.VarChar(64)
+  userAgent String?  @map("user_agent") @db.Text
+  userId    String   @map("user_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String    @map("account_id")
+  providerId             String    @map("provider_id")
+  userId                 String    @map("user_id") @db.Uuid
+  accessToken            String?   @map("access_token") @db.Text
+  refreshToken           String?   @map("refresh_token") @db.Text
+  idToken                String?   @map("id_token") @db.Text
+  accessTokenExpiresAt   DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt  DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                  String?
+  password               String?   @db.Text
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("auth_accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String   @db.Text
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("auth_verifications")
+}
+
+model RateLimit {
+  id          String @id @default(uuid()) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("auth_rate_limits")
+}
+
+model Page {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  parentId    String?   @map("parent_id") @db.Uuid
+  title       String    @default("Unbenannte Seite")
+  icon        String?
+  description String    @default("")
+  coverMediaId String? @map("cover_media_id") @db.Uuid
+  coverPosition Float  @default(0.5) @map("cover_position")
+  content     Json      @default("[]")
+  contentMode PageContentMode @default(JSON_CAS) @map("content_mode")
+  revision    Int       @default(0)
+  sortOrder   Int       @default(0) @map("sort_order")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent    Page?     @relation("PageHierarchy", fields: [parentId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  children  Page[]    @relation("PageHierarchy")
+  coverMedia MediaAsset? @relation("PageCover", fields: [coverMediaId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  mediaReferences PageMediaReference[]
+  grants PageGrant[]
+  collaborationDocument CollaborationDocument?
+  searchIndex PageSearchIndex?
+  versions PageVersion[]
+  commentThreads PageCommentThread[]
+  comments PageComment[]
+  database Database? @relation("DatabaseContainer")
+  databaseRecord DatabaseRecord? @relation("DatabaseRecordPage")
+  databaseEmbeds PageDatabaseReference[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, parentId, deletedAt, sortOrder])
+  @@index([workspaceId, deletedAt, updatedAt])
+  @@map("pages")
+}
+
+model PageSearchIndex {
+  pageId      String   @map("page_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  content     String   @default("") @db.Text
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  page Page @relation(fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@id([pageId, workspaceId])
+  @@index([workspaceId])
+  @@map("page_search_indexes")
+}
+
+model CollaborationDocument {
+  workspaceId     String   @map("workspace_id") @db.Uuid
+  pageId          String   @map("page_id") @db.Uuid
+  generation      Int      @default(0)
+  formatVersion   Int      @default(1) @map("format_version")
+  snapshotState   Bytes?   @map("snapshot_state")
+  snapshotSequence BigInt  @default(0) @map("snapshot_sequence")
+  nextSequence    BigInt   @default(0) @map("next_sequence")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  page    Page                    @relation(fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  updates CollaborationUpdate[]
+
+  @@id([pageId, workspaceId])
+  @@map("collaboration_documents")
+}
+
+model CollaborationUpdate {
+  workspaceId String   @map("workspace_id") @db.Uuid
+  pageId      String   @map("page_id") @db.Uuid
+  sequence    BigInt
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  updateHash  String   @map("update_hash") @db.VarChar(64)
+  updateBytes Bytes    @map("update_bytes")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  document CollaborationDocument @relation(fields: [pageId, workspaceId], references: [pageId, workspaceId], onDelete: Cascade)
+  actor    User?                 @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@id([pageId, workspaceId, sequence])
+  @@unique([workspaceId, pageId, updateHash])
+  @@index([workspaceId, pageId, createdAt])
+  @@map("collaboration_updates")
+}
+
+model PageVersion {
+  id                 String          @id @default(uuid()) @db.Uuid
+  workspaceId        String          @map("workspace_id") @db.Uuid
+  pageId             String          @map("page_id") @db.Uuid
+  documentGeneration Int             @default(0) @map("document_generation")
+  sourceSequence     BigInt          @map("source_sequence")
+  kind               PageVersionKind
+  content            Json            @map("content_json")
+  contentHash        String          @map("content_hash") @db.VarChar(64)
+  actorUserId        String?         @map("actor_user_id") @db.Uuid
+  actorNameSnapshot String?          @map("actor_name_snapshot")
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  page      Page      @relation(fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  actor     User?     @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, pageId, documentGeneration, sourceSequence, kind])
+  @@index([workspaceId, pageId, createdAt(sort: Desc)])
+  @@index([workspaceId, pageId, contentHash])
+  @@map("page_versions")
+}
+
+model PageGrant {
+  id          String              @id @default(uuid()) @db.Uuid
+  workspaceId String              @map("workspace_id") @db.Uuid
+  pageId      String              @map("page_id") @db.Uuid
+  userId      String              @map("user_id") @db.Uuid
+  permission  PagePermissionLevel
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  page       Page                @relation(fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  membership WorkspaceMembership @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@unique([workspaceId, pageId, userId])
+  @@index([workspaceId, userId])
+  @@map("page_grants")
+}
+
+model PageCommentThread {
+  id                 String    @id @default(uuid()) @db.Uuid
+  workspaceId        String    @map("workspace_id") @db.Uuid
+  pageId             String    @map("page_id") @db.Uuid
+  resolvedAt         DateTime? @map("resolved_at") @db.Timestamptz(3)
+  resolvedByUserId   String?   @map("resolved_by_user_id") @db.Uuid
+  revision           Int       @default(0)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  page        Page      @relation(fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  resolvedBy  User?     @relation("PageCommentResolver", fields: [resolvedByUserId], references: [id], onDelete: SetNull)
+  comments    PageComment[]
+
+  @@unique([id, workspaceId, pageId])
+  @@index([workspaceId, pageId, resolvedAt, updatedAt])
+  @@map("page_comment_threads")
+}
+
+model PageComment {
+  id                String    @id @default(uuid()) @db.Uuid
+  workspaceId       String    @map("workspace_id") @db.Uuid
+  pageId            String    @map("page_id") @db.Uuid
+  threadId          String    @map("thread_id") @db.Uuid
+  parentCommentId   String?   @map("parent_comment_id") @db.Uuid
+  authorUserId      String?   @map("author_user_id") @db.Uuid
+  idempotencyKey    String    @map("idempotency_key") @db.Uuid
+  content           String?   @db.Text
+  revision          Int       @default(0)
+  editedAt          DateTime? @map("edited_at") @db.Timestamptz(3)
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  page      Page              @relation(fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  thread    PageCommentThread @relation(fields: [threadId, workspaceId, pageId], references: [id, workspaceId, pageId], onDelete: Cascade)
+  parent    PageComment?      @relation("PageCommentReplies", fields: [parentCommentId, workspaceId, pageId, threadId], references: [id, workspaceId, pageId, threadId], onDelete: Cascade)
+  replies   PageComment[]     @relation("PageCommentReplies")
+  author    User?             @relation("PageCommentAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  mentions  CommentMention[]
+  notifications CommentNotification[]
+
+  @@unique([id, workspaceId, pageId, threadId])
+  @@unique([workspaceId, authorUserId, idempotencyKey])
+  @@index([workspaceId, pageId, threadId, createdAt, id])
+  @@index([workspaceId, authorUserId, createdAt])
+  @@map("page_comments")
+}
+
+model CommentMention {
+  commentId   String @map("comment_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  pageId      String @map("page_id") @db.Uuid
+  threadId    String @map("thread_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+  start       Int
+  end         Int
+
+  comment    PageComment         @relation(fields: [commentId, workspaceId, pageId, threadId], references: [id, workspaceId, pageId, threadId], onDelete: Cascade)
+  membership WorkspaceMembership @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([commentId, start])
+  @@index([workspaceId, userId])
+  @@map("comment_mentions")
+}
+
+model CommentNotification {
+  id              String                  @id @default(uuid()) @db.Uuid
+  workspaceId     String                  @map("workspace_id") @db.Uuid
+  pageId          String                  @map("page_id") @db.Uuid
+  threadId        String                  @map("thread_id") @db.Uuid
+  commentId       String                  @map("comment_id") @db.Uuid
+  recipientUserId String                  @map("recipient_user_id") @db.Uuid
+  actorUserId     String?                 @map("actor_user_id") @db.Uuid
+  commentRevision Int                     @map("comment_revision")
+  kind            CommentNotificationKind
+  readAt          DateTime?               @map("read_at") @db.Timestamptz(3)
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  comment    PageComment         @relation(fields: [commentId, workspaceId, pageId, threadId], references: [id, workspaceId, pageId, threadId], onDelete: Cascade)
+  recipient  WorkspaceMembership @relation(fields: [workspaceId, recipientUserId], references: [workspaceId, userId], onDelete: Cascade)
+  actor      User?               @relation("CommentNotificationActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@unique([commentId, recipientUserId, commentRevision])
+  @@index([workspaceId, recipientUserId, createdAt])
+  @@map("comment_notifications")
+}
+
+
+model MediaAsset {
+  id               String          @id @default(uuid()) @db.Uuid
+  workspaceId      String          @map("workspace_id") @db.Uuid
+  createdByUserId  String?         @map("created_by_user_id") @db.Uuid
+  originalFilename String          @map("original_filename")
+  storageKey       String          @unique @map("storage_key")
+  mimeType         String          @map("mime_type")
+  byteSize         Int             @map("byte_size")
+  status           MediaAssetStatus @default(STAGED)
+  stagedAt         DateTime?       @default(now()) @map("staged_at") @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace    Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator      User?                 @relation("MediaAssetCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  references   PageMediaReference[]
+  coveredPages Page[]                @relation("PageCover")
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, status, createdAt])
+  @@map("media_assets")
+}
+
+model PageMediaReference {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  pageId      String   @map("page_id") @db.Uuid
+  mediaId     String   @map("media_id") @db.Uuid
+  blockId     String   @map("block_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  page  Page       @relation(fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  media MediaAsset @relation(fields: [mediaId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+
+  @@unique([workspaceId, pageId, blockId])
+  @@index([workspaceId, mediaId])
+  @@map("page_media_references")
+}
+
+model Database {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  pageId      String    @map("page_id") @db.Uuid
+  title       String
+  revision    Int       @default(0)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  page      Page                      @relation("DatabaseContainer", fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  records   DatabaseRecord[]
+  properties DatabaseProperty[]
+  views     DatabaseView[]
+  embeds    PageDatabaseReference[]
+  outgoingRelations DatabaseRelation[] @relation("DatabaseRelationSource")
+  incomingRelations DatabaseRelation[] @relation("DatabaseRelationTarget")
+
+  @@unique([id, workspaceId])
+  @@unique([pageId, workspaceId])
+  @@index([workspaceId, deletedAt, updatedAt])
+  @@map("databases")
+}
+
+model DatabaseRecord {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  databaseId  String   @map("database_id") @db.Uuid
+  pageId      String   @map("page_id") @db.Uuid
+  position    Int      @default(0)
+  revision    Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  database  Database                 @relation(fields: [databaseId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  page      Page                     @relation("DatabaseRecordPage", fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  values    DatabasePropertyValue[]
+  outgoingRelationLinks DatabaseRelationLink[] @relation("DatabaseRelationSourceRecord")
+  incomingRelationLinks DatabaseRelationLink[] @relation("DatabaseRelationTargetRecord")
+
+  @@unique([id, databaseId, workspaceId])
+  @@unique([pageId, workspaceId])
+  @@unique([databaseId, pageId])
+  @@index([workspaceId, databaseId, position, createdAt])
+  @@map("database_records")
+}
+
+model DatabaseProperty {
+  id          String               @id @default(uuid()) @db.Uuid
+  workspaceId String               @map("workspace_id") @db.Uuid
+  databaseId  String               @map("database_id") @db.Uuid
+  name        String
+  type        DatabasePropertyType
+  config      Json                 @default("{}") @map("config_json")
+  position    Int                  @default(0)
+  revision    Int                  @default(0)
+  isTitle     Boolean              @default(false) @map("is_title")
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  database  Database                 @relation(fields: [databaseId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  values    DatabasePropertyValue[]
+  relationAsSource DatabaseRelation? @relation("DatabaseRelationSourceProperty")
+  relationAsTarget DatabaseRelation? @relation("DatabaseRelationTargetProperty")
+
+  @@unique([id, databaseId, workspaceId])
+  @@unique([workspaceId, databaseId, name])
+  @@index([workspaceId, databaseId, position])
+  @@map("database_properties")
+}
+
+model DatabasePropertyValue {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  databaseId  String   @map("database_id") @db.Uuid
+  recordId    String   @map("record_id") @db.Uuid
+  propertyId  String   @map("property_id") @db.Uuid
+  value       Json     @map("value_json")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  record    DatabaseRecord  @relation(fields: [recordId, databaseId, workspaceId], references: [id, databaseId, workspaceId], onDelete: Cascade)
+  property  DatabaseProperty @relation(fields: [propertyId, databaseId, workspaceId], references: [id, databaseId, workspaceId], onDelete: Cascade)
+
+  @@unique([workspaceId, recordId, propertyId])
+  @@index([workspaceId, databaseId, propertyId])
+  @@map("database_property_values")
+}
+
+model DatabaseRelation {
+  id               String   @id @default(uuid()) @db.Uuid
+  workspaceId      String   @map("workspace_id") @db.Uuid
+  sourceDatabaseId String   @map("source_database_id") @db.Uuid
+  sourcePropertyId String   @unique @map("source_property_id") @db.Uuid
+  targetDatabaseId String   @map("target_database_id") @db.Uuid
+  targetPropertyId String?  @unique @map("target_property_id") @db.Uuid
+  sourceMultiple   Boolean  @default(true) @map("source_multiple")
+  targetMultiple   Boolean  @default(true) @map("target_multiple")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace      Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sourceDatabase Database         @relation("DatabaseRelationSource", fields: [sourceDatabaseId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  targetDatabase Database         @relation("DatabaseRelationTarget", fields: [targetDatabaseId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  sourceProperty DatabaseProperty @relation("DatabaseRelationSourceProperty", fields: [sourcePropertyId, sourceDatabaseId, workspaceId], references: [id, databaseId, workspaceId], onDelete: Cascade)
+  targetProperty DatabaseProperty? @relation("DatabaseRelationTargetProperty", fields: [targetPropertyId, targetDatabaseId, workspaceId], references: [id, databaseId, workspaceId], onDelete: Cascade)
+  links          DatabaseRelationLink[]
+
+  @@unique([id, workspaceId, sourceDatabaseId, targetDatabaseId])
+  @@unique([sourcePropertyId, sourceDatabaseId, workspaceId])
+  @@unique([targetPropertyId, targetDatabaseId, workspaceId])
+  @@index([workspaceId, sourceDatabaseId])
+  @@index([workspaceId, targetDatabaseId])
+  @@map("database_relations")
+}
+
+model DatabaseRelationLink {
+  id               String   @id @default(uuid()) @db.Uuid
+  workspaceId      String   @map("workspace_id") @db.Uuid
+  relationId       String   @map("relation_id") @db.Uuid
+  sourceDatabaseId String   @map("source_database_id") @db.Uuid
+  targetDatabaseId String   @map("target_database_id") @db.Uuid
+  sourceRecordId   String   @map("source_record_id") @db.Uuid
+  targetRecordId   String   @map("target_record_id") @db.Uuid
+  position         Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace      Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  relation       DatabaseRelation  @relation(fields: [relationId, workspaceId, sourceDatabaseId, targetDatabaseId], references: [id, workspaceId, sourceDatabaseId, targetDatabaseId], onDelete: Cascade)
+  sourceRecord   DatabaseRecord    @relation("DatabaseRelationSourceRecord", fields: [sourceRecordId, sourceDatabaseId, workspaceId], references: [id, databaseId, workspaceId], onDelete: Cascade)
+  targetRecord   DatabaseRecord    @relation("DatabaseRelationTargetRecord", fields: [targetRecordId, targetDatabaseId, workspaceId], references: [id, databaseId, workspaceId], onDelete: Cascade)
+
+  @@unique([relationId, sourceRecordId, targetRecordId])
+  @@index([workspaceId, relationId, sourceRecordId, position])
+  @@index([workspaceId, relationId, targetRecordId, position])
+  @@map("database_relation_links")
+}
+
+model DatabaseView {
+  id          String          @id @default(uuid()) @db.Uuid
+  workspaceId String          @map("workspace_id") @db.Uuid
+  databaseId  String          @map("database_id") @db.Uuid
+  name        String
+  type        DatabaseViewType @default(TABLE)
+  config      Json            @default("{}") @map("config_json")
+  position    Int             @default(0)
+  revision    Int             @default(0)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  database  Database  @relation(fields: [databaseId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([workspaceId, databaseId, name])
+  @@index([workspaceId, databaseId, position])
+  @@map("database_views")
+}
+
+model PageDatabaseReference {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  pageId      String   @map("page_id") @db.Uuid
+  databaseId  String   @map("database_id") @db.Uuid
+  blockId     String   @map("block_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  page      Page      @relation(fields: [pageId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  database  Database  @relation(fields: [databaseId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+
+  @@unique([workspaceId, pageId, blockId])
+  @@index([workspaceId, databaseId])
+  @@map("page_database_references")
+}
