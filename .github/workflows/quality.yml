@@ -28,8 +28,9 @@ jobs:
           set -euo pipefail
           docker run --detach --name notio-oss-smoke --publish 127.0.0.1:31439:3000 --env DATABASE_URL=postgresql://notio_build@127.0.0.1:1/notio_ci --env BETTER_AUTH_URL=http://127.0.0.1:31439 --env BETTER_AUTH_SECRET="$(openssl rand -hex 32)" --env BETTER_AUTH_TRUSTED_PROXIES=127.0.0.1/32 notio-oss-ci
           trap 'docker rm --force notio-oss-smoke' EXIT
-          curl --retry 20 --retry-delay 2 --retry-connrefused --fail --silent http://127.0.0.1:31439/api/health
-          curl --fail --silent http://127.0.0.1:31439/login | grep -q 'Notio OSS'
+          curl --retry 20 --retry-delay 2 --retry-all-errors --connect-timeout 2 --max-time 5 --fail --silent --show-error http://127.0.0.1:31439/api/health || { docker logs --tail 80 notio-oss-smoke; exit 1; }
+          curl --fail --silent --show-error http://127.0.0.1:31439/login --output "$RUNNER_TEMP/notio-login.html"
+          grep -q 'Notio OSS' "$RUNNER_TEMP/notio-login.html"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:31439/api/pages)" = '401'
 
   secrets:
