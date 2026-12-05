@@ -28,7 +28,7 @@ describe("WorkspaceSwitcher", () => {
     />);
 
     expect(screen.getByText("notio.")).toBeInTheDocument();
-    expect(document.querySelector('img[src="/notio-symbol.png"]')).toBeInTheDocument();
+    expect(document.querySelector('img[src="/icon.svg"]')).toBeInTheDocument();
     const trigger = screen.getByRole("button", { name: /My Workspace/ });
     fireEvent.click(trigger);
     expect(screen.getByRole("group", { name: "Workspace-Auswahl" })).toBeInTheDocument();

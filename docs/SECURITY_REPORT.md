@@ -51,6 +51,7 @@ All **662 locked package resolutions** have license metadata. The inventory incl
 | TypeScript and ESLint | Passed locally |
 | Unit/component and safety regression tests | 250 tests passed in 52 files locally |
 | Production build | Passed locally with isolated synthetic configuration |
+| Production HTTP smoke test | Health/login/icon returned 200; unauthenticated pages API returned 401; security headers present |
 | Full npm audit | 0 known vulnerabilities |
 | PostgreSQL integration and audit end-to-end | GitHub Actions results to be recorded after the private initial push |
 | Windows/macOS CI | Results to be recorded after the private initial push |

@@ -124,7 +124,7 @@ export function WorkspaceSwitcher({
         ref={triggerRef}
         type="button"
       >
-        <Image alt="" aria-hidden="true" className="workspace-mark" height={26} src="/notio-symbol.png" unoptimized width={26} />
+        <Image alt="" aria-hidden="true" className="workspace-mark" height={26} src="/icon.svg" unoptimized width={26} />
         <span className="workspace-label">
           <span className="workspace-product-name">notio.</span>
           <span className="workspace-name">{activeWorkspace?.name ?? "Workspace"}</span>
