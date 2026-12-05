@@ -126,7 +126,7 @@ export function WorkspaceSwitcher({
       >
         <Image alt="" aria-hidden="true" className="workspace-mark" height={26} src="/icon.svg" unoptimized width={26} />
         <span className="workspace-label">
-          <span className="workspace-product-name">notio.</span>
+          <span className="workspace-product-name">Notio OSS</span>
           <span className="workspace-name">{activeWorkspace?.name ?? "Workspace"}</span>
         </span>
         <ChevronDown aria-hidden="true" className="workspace-chevron" size={13} />

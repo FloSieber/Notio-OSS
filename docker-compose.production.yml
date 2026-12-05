@@ -17,7 +17,7 @@ services:
     volumes:
       - media_data:/var/lib/notio-oss/media
     ports:
-      - "127.0.0.1:${APP_HOST_PORT:-3000}:3000"
+      - "127.0.0.1:${APP_HOST_PORT:-3039}:3000"
     depends_on:
       postgres:
         condition: service_healthy

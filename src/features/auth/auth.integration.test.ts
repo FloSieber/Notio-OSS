@@ -119,13 +119,16 @@ describe("Better Auth PostgreSQL integration", () => {
     expect(response.ok).toBe(true);
     const cookie = cookieHeader(response);
     expect(cookie).not.toBe("");
+    expect(cookie).toContain("notio-oss.session_token=");
+    expect((await checkWorkspaceAccess(new Headers({ Cookie: cookie.replaceAll("notio-oss.", "other-installation.") }), ownerWorkspaceId)).kind)
+      .toBe("unauthenticated");
 
     const headers = new Headers({ Cookie: cookie });
     const ownAccess = await checkWorkspaceAccess(headers, ownerWorkspaceId);
     const foreignAccess = await checkWorkspaceAccess(headers, otherWorkspaceId);
     expect(ownAccess.kind).toBe("authorized");
     expect(foreignAccess.kind).toBe("forbidden");
-    expect((await checkWorkspaceAccess(new Headers({ Cookie: "better-auth.session_token=invalid" }), ownerWorkspaceId)).kind)
+    expect((await checkWorkspaceAccess(new Headers({ Cookie: "notio-oss.session_token=invalid" }), ownerWorkspaceId)).kind)
       .toBe("unauthenticated");
 
     let handlerCalled = false;

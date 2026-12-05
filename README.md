@@ -23,7 +23,7 @@ Notio OSS is an independent project. It is not affiliated with Notion Labs or An
 - PostgreSQL 18, or Docker Engine with Compose v2 for the development database.
 - Git and network access to the npm registry for installation.
 
-The host can be Windows, macOS, or Linux. Docker Desktop is optional; use a container engine permitted by your organization's licensing policy.
+The host can be Windows, macOS, or Linux. Development defaults are web port 3039, collaboration port 3139, and database port 55439; session/workspace cookies and browser storage use the independent notio-oss namespace. Docker Desktop is optional; use a container engine permitted by your organization's licensing policy.
 
 ## Local setup
 
@@ -46,7 +46,7 @@ npm run auth:bootstrap -- --workspace-id 00000000-0000-4000-8000-000000000001 --
 npm run dev
 ```
 
-Choose your own owner email and name; the example identity is fictional. Bootstrap prompts for a new password without echoing it. Workspace initialization refuses a nonempty database; bootstrap refuses to replace an existing owner. Both commands require a loopback database. Open <http://127.0.0.1:3000>. Public signup and password-reset email are disabled.
+Choose your own owner email and name; the example identity is fictional. Bootstrap prompts for a new password without echoing it. Workspace initialization refuses a nonempty database; bootstrap refuses to replace an existing owner. Both commands require a loopback database. Open <http://127.0.0.1:3039>. Public signup and password-reset email are disabled.
 
 In a second terminal, start live collaboration:
 
@@ -54,7 +54,7 @@ In a second terminal, start live collaboration:
 npm run collaboration
 ```
 
-The development WebSocket service binds to `127.0.0.1:3101`. Keep `NEXT_PUBLIC_COLLABORATION_URL` in sync if you change the port. Next.js reads `.env`; the collaboration command uses Node's `--env-file-if-exists` option. Browser-visible environment variables are public and must never contain secrets.
+The development WebSocket service binds to `127.0.0.1:3139`. Keep `NEXT_PUBLIC_COLLABORATION_URL` in sync if you change the port. Next.js reads `.env`; the collaboration command uses Node's `--env-file-if-exists` option. Browser-visible environment variables are public and must never contain secrets.
 
 Default development PostgreSQL uses loopback port **55439** and a distinct Compose project/volume. Default media storage is `~/.notio-oss/media`, separate from other applications. You can set an absolute `MEDIA_STORAGE_PATH` outside the repository. No existing data is imported automatically.
 

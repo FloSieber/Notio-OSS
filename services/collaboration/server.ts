@@ -87,7 +87,7 @@ function colorForSession(sessionId: string) {
 export function createCollaborationServer(options: { address?: string; port?: number; revalidateMs?: number } = {}) {
   const address = options.address ?? process.env.COLLABORATION_HOST ?? "127.0.0.1";
   if (!loopbackHosts.has(address)) throw new Error("Collaboration service must bind to loopback during this foundation phase.");
-  const port = options.port ?? positiveInteger(process.env.COLLABORATION_PORT, 3101, 65535);
+  const port = options.port ?? positiveInteger(process.env.COLLABORATION_PORT, 3139, 65535);
   const revalidateMs = options.revalidateMs ?? positiveInteger(process.env.COLLABORATION_REVALIDATE_MS, 2000, 60_000);
   const awarenessClients = new WeakMap<Connection<CollaborationContext>, number>();
 

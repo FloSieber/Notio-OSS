@@ -18,6 +18,8 @@ Test tooling no longer copies an existing database. The new integration runner r
 
 ## Security changes and reviewed boundaries
 
+- Isolated browser sessions and workspace selection with a `notio-oss` cookie prefix; isolated theme and draft storage. Default web/collaboration/database ports are 3039/3139/55439. A new default origin and WebSocket endpoint prevent accidental contact with another local installation. Integration checks verify that cookies under another application's prefix do not authenticate.
+
 - Updated `cross-spawn` **7.0.6 → 7.1.2**, resolving the reported Windows command/argument injection advisories, including [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), and [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f).
 - Updated `minimatch` **11.0.9 → 11.0.10** for [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w).
 - Hardened write-origin checking to compare with the configured canonical application origin, preventing reliance on attacker-supplied forwarded host/protocol headers. Browser `Sec-Fetch-Site: cross-site` requests are rejected even without an Origin header. Regression tests cover both cases.
@@ -51,13 +53,13 @@ All **662 locked package resolutions** have license metadata. The inventory incl
 | Publication check of tracked files | Passed; repeated before delivery |
 | Prisma client generation | Passed |
 | TypeScript and ESLint | Passed locally |
-| Unit/component and safety regression tests | 250 tests passed in 52 files locally |
+| Unit/component and safety regression tests | 252 tests passed in 52 files locally |
 | Production build | Passed locally with isolated synthetic configuration |
 | Production HTTP smoke test | Health/login/icon returned 200; unauthenticated pages API returned 401; security headers present |
 | Full npm audit | 0 known vulnerabilities |
 | PostgreSQL integration and audit end-to-end | First private CI: 79 tests passed across 7 files, 1 explicitly skipped restart test; access-audit E2E passed |
 | Windows/macOS CI | First private CI passed both platforms; final code changes are being revalidated |
-| Docker image build/OS vulnerability scan | Not run locally; no Docker engine available |
+| Docker image build and standalone HTTP checks | Passed in private CI; platform-specific notices generated in the build. OS image vulnerability scan not performed |
 | Independent penetration test / manual mobile/screen-reader acceptance | Not performed |
 
 ## Remaining risks and limitations

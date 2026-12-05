@@ -3,6 +3,23 @@ import { listCollaborationDrafts, readCollaborationDraft, removeCollaborationDra
 import { getCollaborationSaveState, type CollaborationStatusInput } from "./collaboration-state";
 
 describe("collaboration recovery drafts", () => {
+  it("does not load or remove another installation's collaboration draft", () => {
+    const key = "other-installation:collaboration-draft:v2:user-1:page-1:0";
+    const value = JSON.stringify({ schemaVersion: 2, generation: 0, update: "AQID" });
+    const storage = new Map([[key, value]]);
+    const adapter = {
+      getItem: (name: string) => storage.get(name) ?? null,
+      setItem: (name: string, text: string) => { storage.set(name, text); },
+      removeItem: (name: string) => { storage.delete(name); },
+      get length() { return storage.size; },
+      key: (index: number) => [...storage.keys()][index] ?? null,
+    };
+    expect(readCollaborationDraft(adapter, "user-1", "page-1")).toBeNull();
+    expect(listCollaborationDrafts(adapter, "user-1", "page-1")).toEqual([]);
+    removeCollaborationDraft(adapter, "user-1", "page-1");
+    expect(storage.get(key)).toBe(value);
+  });
+
   it("round-trips an opaque Yjs update without interpreting or applying it", () => {
     const storage = new Map<string, string>();
     const adapter = {

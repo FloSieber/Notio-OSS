@@ -27,7 +27,7 @@ describe("WorkspaceSwitcher", () => {
       workspaces={[{ id: "workspace-id", name: "My Workspace", role: "OWNER" }]}
     />);
 
-    expect(screen.getByText("notio.")).toBeInTheDocument();
+    expect(screen.getByText("Notio OSS")).toBeInTheDocument();
     expect(document.querySelector('img[src="/icon.svg"]')).toBeInTheDocument();
     const trigger = screen.getByRole("button", { name: /My Workspace/ });
     fireEvent.click(trigger);

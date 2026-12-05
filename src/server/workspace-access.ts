@@ -4,7 +4,7 @@ import { auth } from "@/server/auth";
 import { prisma } from "@/server/database";
 import { withWorkspaceContext, type WorkspaceContext, type WorkspaceRole } from "@/server/workspace-context";
 
-export const activeWorkspaceCookieName = "notio.active-workspace";
+export const activeWorkspaceCookieName = "notio-oss.active-workspace";
 
 export type WorkspaceAccess = {
   user: {

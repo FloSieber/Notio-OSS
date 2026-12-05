@@ -93,7 +93,7 @@ export function CollaborationConnection({ workspaceId, pageId, userId, generatio
     protectedDraft.current = getLocalDrafts().some((draft) => draft.generation === generation);
     const document = new Y.Doc();
     const websocketProvider = new HocuspocusProviderWebsocket({
-      url: process.env.NEXT_PUBLIC_COLLABORATION_URL || "ws://127.0.0.1:3101",
+      url: process.env.NEXT_PUBLIC_COLLABORATION_URL || "ws://127.0.0.1:3139",
       autoConnect: true,
       delay: 500,
       minDelay: 500,

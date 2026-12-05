@@ -54,7 +54,7 @@ export function createAuth({
   adapterTransaction = true,
 }: AuthFactoryOptions = {}) {
   return betterAuth({
-    appName: "Notio",
+    appName: "Notio OSS",
     baseURL: authURL.origin,
     secret: authSecret,
     trustedOrigins: [authURL.origin],
@@ -114,6 +114,7 @@ export function createAuth({
       },
     },
     advanced: {
+      cookiePrefix: "notio-oss",
       ipAddress: {
         ipAddressHeaders: ["x-forwarded-for"],
         ...(trustedProxies.length ? { trustedProxies } : {}),

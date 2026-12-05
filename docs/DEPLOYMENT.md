@@ -6,7 +6,7 @@ The recommended starting point is a private local installation. Public hosting r
 
 Use a new directory, a unique Compose project name such as `notio-oss-prod`, a new PostgreSQL database/user/password, a new authentication secret, and separate media storage. Never reuse an existing application's environment files, storage volume, database, accounts, DNS settings, or CI secrets. Schema migrations are application code; they contain no existing user data.
 
-Development defaults use port 55439 and `~/.notio-oss/media`. Check ports and volume names before starting. The application cannot determine whether a deliberately supplied `DATABASE_URL` belongs to another installation: the operator must provision the correct independent target.
+Development defaults use web port 3039, collaboration port 3139, and database port 55439 and `~/.notio-oss/media`. Check ports and volume names before starting. The application cannot determine whether a deliberately supplied `DATABASE_URL` belongs to another installation: the operator must provision the correct independent target.
 
 ## Public web configuration
 

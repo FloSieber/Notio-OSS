@@ -17,6 +17,16 @@ const content = [{ type: "paragraph", content: "Recovery draft" }] as const;
 describe("page recovery drafts", () => {
   beforeEach(() => window.localStorage.clear());
 
+  it("does not import or remove another installation's local drafts", () => {
+    const key = `other-installation:page-draft:${pageId}`;
+    const value = JSON.stringify({ schemaVersion: 1, baseRevision: 4, content });
+    window.localStorage.setItem(key, value);
+    expect(readPageDraft(window.localStorage, userId, pageId)).toBeNull();
+    expect(hasUnassignedPageDraft(window.localStorage, pageId)).toBe(false);
+    expect(assignUnassignedPageDraft(window.localStorage, userId, pageId)).toBe(false);
+    expect(window.localStorage.getItem(key)).toBe(value);
+  });
+
   it("restores a validated draft against the same server revision", () => {
     expect(writePageDraft(window.localStorage, userId, pageId, 4, [...content])).toBe(true);
     const draft = readPageDraft(window.localStorage, userId, pageId);
