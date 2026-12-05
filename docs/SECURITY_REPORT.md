@@ -4,7 +4,7 @@ Assessment date: **2026-12-06**. Scope: the complete current source snapshot, th
 
 ## Release status
 
-The repository is deliberately private. Public release requires the owner's explicit approval. No production service was contacted, migrated, or modified. No user database, account, session, upload, environment file, CI secret, previous Git history, or production configuration is included.
+The repository is deliberately private. Public release requires the owner's explicit approval. No production service was contacted, migrated, or modified. No user database, account, session, upload, environment file, CI secret, previous Git history, or production configuration is included. The original source repository's head remained unchanged during preparation. The independent Git history starts with a new parentless commit and uses a GitHub noreply address rather than the previous local Git email setting.
 
 ## Source and independence review
 
@@ -27,7 +27,7 @@ Test tooling no longer copies an existing database. The new integration runner r
 - Corrected production Compose authentication environment forwarding and public WebSocket build arguments; documented separate collaboration supervision and proxy routing.
 - Corrected the administrator-bootstrap command to use the server-side CLI module mapping, so initial provisioning does not fail on the `server-only` import. Verified argument validation without connecting to a database.
 - CI has read-only repository permissions, commit-pinned checkout/setup actions, no stored checkout credentials, synthetic PostgreSQL fixtures, and a checksum-pinned Gitleaks scan of the independent history.
-- The first Linux build exposed duplicate Yjs module loading despite a deduplicated lockfile. Server-side BlockNote/Yjs now use native shared module resolution; local build and HTTP smoke checks pass. The build rejects this warning so it cannot silently return a green result. Cross-platform CI is rerun for this change.
+- The first Linux build exposed duplicate Yjs module loading despite a deduplicated lockfile. Server-side BlockNote/Yjs now use native shared module resolution; local build and HTTP smoke checks pass. The build rejects this warning so it cannot silently return a green result. Final builds passed on Linux, Windows, macOS, and in the standalone container without the duplicate-module warning.
 
 Targeted code review covered session/workspace checks, page grants and record-container permissions, media access/upload validation and safe file keys, collaboration authentication/origin checks and revocation, same-origin mutations, search filtering, and encrypted access-audit reports. No application use of shell execution, `eval`, or unescaped HTML injection was found in the reviewed runtime source. Automated integration tests provide broader regression coverage of the data and permission boundaries.
 
@@ -45,20 +45,24 @@ All **662 locked package resolutions** have license metadata. The inventory incl
 
 ## Validation evidence
 
+The final application source was verified at commit [f5928006ad24b5e27235e85497a70e368e4b0971](https://github.com/FloSieber/Notio-OSS/commit/f5928006ad24b5e27235e85497a70e368e4b0971). All five jobs in [the final private CI run](https://github.com/FloSieber/Notio-OSS/actions/runs/47583042791) succeeded: Linux verification, Windows, macOS, secrets, and container acceptance. The subsequent completion commit changes this report only; it does not change application code or dependencies.
+
+The release contains **787 tracked text files**, including third-party license notices. **351 source paths** were excluded, including all 278 original binary files. The publication check and final complete-history secret scan were repeated before delivery.
+
 | Check | Result |
 | --- | --- |
 | Snapshot inventory and secret/infrastructure pattern review | Completed; excluded materials described above |
 | Gitleaks 8.30.1, original snapshot | 0 findings |
-| Gitleaks 8.30.1, exact staged candidate | 0 findings before final report/CI additions; repeated before delivery |
-| Publication check of tracked files | Passed; repeated before delivery |
+| Gitleaks 8.30.1, exact candidate and independent history | 0 findings; repeated before delivery |
+| Publication check of tracked files | Passed for all 787 release files |
 | Prisma client generation | Passed |
 | TypeScript and ESLint | Passed locally |
-| Unit/component and safety regression tests | 252 tests passed in 52 files locally |
+| Unit/component and safety regression tests | 252 tests passed in 52 files locally and in final CI |
 | Production build | Passed locally with isolated synthetic configuration |
 | Production HTTP smoke test | Health/login/icon returned 200; unauthenticated pages API returned 401; security headers present |
 | Full npm audit | 0 known vulnerabilities |
-| PostgreSQL integration and audit end-to-end | First private CI: 79 tests passed across 7 files, 1 explicitly skipped restart test; access-audit E2E passed |
-| Windows/macOS CI | First private CI passed both platforms; final code changes are being revalidated |
+| PostgreSQL integration and audit end-to-end | Final CI: 79 tests passed across 7 files, 1 explicitly skipped restart test; access-audit E2E passed; 14 migrations applied and repeat deployment passed |
+| Windows/macOS/Linux CI | Final type checks, tests, and production builds passed on all three platforms |
 | Docker image build and standalone HTTP checks | Passed in private CI; platform-specific notices generated in the build. OS image vulnerability scan not performed |
 | Independent penetration test / manual mobile/screen-reader acceptance | Not performed |
 
