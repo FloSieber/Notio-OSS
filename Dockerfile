@@ -1,4 +1,4 @@
-FROM node:24.21.0-bookworm-slim AS base
+FROM node:24.22.3-bookworm-slim AS base
 
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
@@ -14,6 +14,7 @@ COPY . .
 ARG NEXT_PUBLIC_COLLABORATION_URL
 ENV NEXT_PUBLIC_COLLABORATION_URL=$NEXT_PUBLIC_COLLABORATION_URL
 RUN npm run db:generate
+RUN npm run licenses
 RUN npm run build
 
 FROM base AS runner

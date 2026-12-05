@@ -14,6 +14,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build standalone container with platform-specific notices
+        run: docker build --build-arg NEXT_PUBLIC_COLLABORATION_URL=wss://notio-ci.example.test/collaboration --tag notio-oss-ci .
+      - name: Check standalone HTTP and unauthenticated access
+        run: |
+          set -euo pipefail
+          docker run --detach --name notio-oss-smoke --publish 127.0.0.1:31439:3000 --env DATABASE_URL=postgresql://notio_build@127.0.0.1:1/notio_ci --env BETTER_AUTH_URL=http://127.0.0.1:31439 --env BETTER_AUTH_SECRET="$(openssl rand -hex 32)" --env BETTER_AUTH_TRUSTED_PROXIES=127.0.0.1/32 notio-oss-ci
+          trap 'docker rm --force notio-oss-smoke' EXIT
+          curl --retry 20 --retry-delay 2 --retry-connrefused --fail --silent http://127.0.0.1:31439/api/health
+          curl --fail --silent http://127.0.0.1:31439/login | grep -q 'Notio OSS'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:31439/api/pages)" = '401'
+
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
