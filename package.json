@@ -24,7 +24,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:check": "tsx scripts/check-db.ts",
     "workspace:init": "tsx scripts/init-local-workspace.ts",
-    "auth:bootstrap": "tsx scripts/bootstrap-auth-admin.ts",
+    "auth:bootstrap": "node --env-file-if-exists=.env node_modules/tsx/dist/cli.mjs --tsconfig services/collaboration/tsconfig.json scripts/bootstrap-auth-admin.ts",
     "check:publication": "node scripts/check-publication.mjs",
     "licenses": "node scripts/license-inventory.mjs"
   },
