@@ -25,6 +25,7 @@ Test tooling no longer copies an existing database. The new integration runner r
 - Corrected production Compose authentication environment forwarding and public WebSocket build arguments; documented separate collaboration supervision and proxy routing.
 - Corrected the administrator-bootstrap command to use the server-side CLI module mapping, so initial provisioning does not fail on the `server-only` import. Verified argument validation without connecting to a database.
 - CI has read-only repository permissions, commit-pinned checkout/setup actions, no stored checkout credentials, synthetic PostgreSQL fixtures, and a checksum-pinned Gitleaks scan of the independent history.
+- The first Linux build exposed duplicate Yjs module loading despite a deduplicated lockfile. Server-side BlockNote/Yjs now use native shared module resolution; local build and HTTP smoke checks pass. The build rejects this warning so it cannot silently return a green result. Cross-platform CI is rerun for this change.
 
 Targeted code review covered session/workspace checks, page grants and record-container permissions, media access/upload validation and safe file keys, collaboration authentication/origin checks and revocation, same-origin mutations, search filtering, and encrypted access-audit reports. No application use of shell execution, `eval`, or unescaped HTML injection was found in the reviewed runtime source. Automated integration tests provide broader regression coverage of the data and permission boundaries.
 
@@ -54,8 +55,8 @@ All **662 locked package resolutions** have license metadata. The inventory incl
 | Production build | Passed locally with isolated synthetic configuration |
 | Production HTTP smoke test | Health/login/icon returned 200; unauthenticated pages API returned 401; security headers present |
 | Full npm audit | 0 known vulnerabilities |
-| PostgreSQL integration and audit end-to-end | GitHub Actions results to be recorded after the private initial push |
-| Windows/macOS CI | Results to be recorded after the private initial push |
+| PostgreSQL integration and audit end-to-end | First private CI: 79 tests passed across 7 files, 1 explicitly skipped restart test; access-audit E2E passed |
+| Windows/macOS CI | First private CI passed both platforms; final code changes are being revalidated |
 | Docker image build/OS vulnerability scan | Not run locally; no Docker engine available |
 | Independent penetration test / manual mobile/screen-reader acceptance | Not performed |
 
@@ -67,6 +68,7 @@ All **662 locked package resolutions** have license metadata. The inventory incl
 4. Upload type/size checks do not detect malware. Browser draft recovery stores local data; shared-device and device-loss risks need an operational policy.
 5. Account recovery/email verification and a full production provisioning workflow are not enabled. Public signup remains disabled. Collaboration requires a separate loopback process and reviewed public proxy routing.
 6. Cross-platform web support does not imply native desktop/mobile apps. Container/native dependency distribution requires the additional license and image checks described above.
+   The integration test that forcibly restarts PostgreSQL requires a specially marked scratch cluster and was not executed in CI. Collaboration-process recovery tests did execute; database-process restart recovery remains a separate validation item.
 7. No public visibility change, external program application, published package, release artifact, or container image was authorized or performed.
 
 Public release may proceed only after the owner reviews this report and explicitly authorizes visibility changes. Future dependency changes require renewed audit, notice generation, tests, and review.

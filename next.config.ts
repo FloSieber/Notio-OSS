@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   output: "standalone",
+  // Keep the server-side editor and CRDT on Node's shared module instance.
+  // Mixing bundled Yjs with a dependency's native require breaks instanceof.
+  serverExternalPackages: ["@blocknote/core", "yjs"],
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
